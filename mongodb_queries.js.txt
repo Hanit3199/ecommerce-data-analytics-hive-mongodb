@@ -1,0 +1,58 @@
+// Select ecommerce database
+use("ecommerce");
+
+// Display all collections
+show collections;
+
+// Count total orders
+db.orders.countDocuments({});
+
+// Calculate total revenue
+db.orders.aggregate([
+    {
+        $group: {
+            _id: null,
+            totalRevenue: { $sum: "$total_amount" }
+        }
+    }
+]);
+
+// City-wise revenue
+db.orders.aggregate([
+    {
+        $group: {
+            _id: "$city",
+            revenue: { $sum: "$total_amount" }
+        }
+    }
+]);
+
+// Order status analysis
+db.orders.aggregate([
+    {
+        $group: {
+            _id: "$status",
+            totalOrders: { $sum: 1 },
+            totalRevenue: { $sum: "$total_amount" }
+        }
+    }
+]);
+
+// Product-wise sales using lookup
+db.orders.aggregate([
+    {
+        $lookup: {
+            from: "products",
+            localField: "product_id",
+            foreignField: "product_id",
+            as: "product_details"
+        }
+    },
+    { $unwind: "$product_details" },
+    {
+        $group: {
+            _id: "$product_details.product_name",
+            revenue: { $sum: "$total_amount" }
+        }
+    }
+]);
